@@ -1,6 +1,9 @@
 (function () {
   "use strict";
 
+  // No production pixels or attribution storage on local/preview hosts.
+  if (!/^(?:www\.)?boostyourmaps\.com$/.test(window.location.hostname)) return;
+
   window.dataLayer = window.dataLayer || [];
 
   // Meta pixel "Boost Your Maps Site" (Impact Leads LLC). PageView on every page;
@@ -158,6 +161,16 @@
     }
   } catch (e) {}
 
+  // Ordinary analytics receives only the destination origin. Queries, private
+  // path segments, credentials and fragments never leave as link_url.
+  // Booking type/CTA dimensions already identify the action separately.
+  function analyticsLinkOrigin(value) {
+    try {
+      var url = new URL(value, window.location.href);
+      return /^(https?:)$/.test(url.protocol) ? url.origin : '';
+    } catch (e) { return ''; }
+  }
+
   function ctaLocation(el) {
     if (el.closest("nav")) return "nav";
     if (el.closest(".page-hero")) return "hero";
@@ -188,7 +201,8 @@
     }
 
     if (/^https?:\/\//i.test(href) && href.indexOf(window.location.hostname) === -1) {
-      pushEvent({ event: "outbound_click", link_url: href });
+      var linkOrigin = analyticsLinkOrigin(href);
+      if (linkOrigin) pushEvent({ event: "outbound_click", link_url: linkOrigin });
     }
   });
 

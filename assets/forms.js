@@ -258,6 +258,10 @@
         var answer = null;
         try { answer = await response.json(); } catch (e) { answer = null; }
 
+        if (!answer || answer.ok !== true) {
+          throw new Error("Invalid registration acknowledgement");
+        }
+
         if (answer && answer.report === "rate_limited" && window.BYMRetry) {
           // The lead is filed. The report was asked for too recently, so wait.
           lockUntil(Number(answer.retryAfterSeconds) > 0 ? Number(answer.retryAfterSeconds) : 1200);
