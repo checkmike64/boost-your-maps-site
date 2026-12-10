@@ -9,6 +9,7 @@
 // no field for ad click ids, so gclid and fbclid travel inside the page URL.
 
 const TIMEOUT_MS = 8000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // The CRM form each site form fills, and the env var that can rename it.
 const FORM_SLUG_ENV = {
@@ -243,6 +244,7 @@ function buildCrmPayload(body, headers) {
   const name = [text(fields.first_name), text(fields.last_name)].filter(Boolean).join(" ");
   const pageUrl = pageUrlFrom(body && body.page_url);
   return {
+    ...(body.operationKey ? { operationKey: body.operationKey } : {}),
     name: cut(name || email.split("@")[0], 120),
     email,
     phone: e164(fields.phone),
@@ -298,15 +300,19 @@ async function sendToCrm(form, body, headers) {
 
     const data = await response.json().catch(() => null);
 
-    if (!response.ok || !data || data.ok !== true) {
+    if (!response.ok || !data || Array.isArray(data) || data.ok !== true || !data.result || Array.isArray(data.result) || typeof data.result !== "object" || typeof data.result.eventId !== "string" || !UUID.test(data.result.eventId)) {
       // The CRM's error body is a code and, for a refused answer, its field key.
-      console.error("BYM CRM submission failed", slug, response.status, String(JSON.stringify(data)).slice(0, 300));
+      console.error("BYM CRM confirmation unavailable", slug, response.status);
       return { ok: false };
     }
 
-    return { ok: true, ...reportFrom(data) };
+    if (body.operationKey && data.result.operationKey !== body.operationKey) {
+      console.error("BYM CRM operation mismatch", slug);
+      return {ok:false};
+    }
+    return { ok: true, eventId: data.result.eventId, ...(body.operationKey ? {operationKey:body.operationKey} : {}), ...reportFrom(data) };
   } catch (err) {
-    console.error("BYM CRM submission error", slug, err);
+    console.error("BYM CRM confirmation unavailable", slug);
     return { ok: false };
   }
 }

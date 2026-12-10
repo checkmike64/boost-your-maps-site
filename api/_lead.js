@@ -7,6 +7,8 @@ const { crmConfigured, sendToCrm, placeFrom } = require("./_crm");
 const { humanCheckFailed } = require("./_human");
 
 async function submitLead(req, res, { crmForm }) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method === "OPTIONS") return res.status(200).json({protocol:"form-operation-v1",operationKeys:process.env.CRM_OPERATION_KEYS === "true" && crmForm === "inquiry"});
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -24,6 +26,12 @@ async function submitLead(req, res, { crmForm }) {
     } catch {
       return res.status(400).json({ error: "Invalid JSON" });
     }
+  }
+
+  if (body && body.operationKey !== undefined) {
+    if (crmForm !== "inquiry") return res.status(409).json({error:"Operation keys are not enabled for this form"});
+    if (typeof body.operationKey !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.operationKey)) return res.status(400).json({error:"Invalid operation key"});
+    if (process.env.CRM_OPERATION_KEYS !== "true") return res.status(409).json({error:"Operation keys are not enabled"});
   }
 
   // The CRM files every lead under its email, and both forms require one.
@@ -50,11 +58,11 @@ async function submitLead(req, res, { crmForm }) {
     // When the CRM filed the lead but says this email or place asked too
     // recently, tell the page how long to wait (it shows a countdown).
     if (crm.report === "rate_limited") {
-      return res.status(200).json({ ok: true, report: "rate_limited", retryAfterSeconds: crm.retryAfterSeconds });
+      return res.status(200).json({ ok: true, eventId: crm.eventId, ...(crm.operationKey ? {operationKey:crm.operationKey} : {}), report: "rate_limited", retryAfterSeconds: crm.retryAfterSeconds });
     }
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, eventId: crm.eventId, ...(crm.operationKey ? {operationKey:crm.operationKey} : {}) });
   }
-  return res.status(502).json({ error: "CRM submission failed" });
+  return res.status(502).json({ state: "unknown", error: "CRM confirmation unavailable" });
 }
 
 module.exports = { submitLead };
