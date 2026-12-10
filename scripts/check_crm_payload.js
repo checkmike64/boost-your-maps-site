@@ -199,7 +199,7 @@ const logged = (logs, start) => logs.some((line) => line.startsWith(start));
   // The CRM gets the payload built above, at the form's slug, once.
   let r = await run({ env: CRM_ENV, crm: CRM_OK });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body, { ok: true });
+  assert.deepEqual(r.body, { ok: true, eventId: CRM_OK.body.result.eventId });
   assert.equal(r.sent, 1);
   assert.equal(r.crmCall.url, `${CRM_HOST}/api/forms/visibility-report`);
   assert.deepEqual(JSON.parse(r.crmCall.init.body), buildCrmPayload(VISIBILITY_REPORT, HEADERS));
@@ -215,19 +215,19 @@ const logged = (logs, start) => logs.some((line) => line.startsWith(start));
   // The visitor sees success only when the CRM stored the lead.
   r = await run({ env: CRM_ENV, crm: CRM_REFUSED });
   assert.equal(r.status, 502);
-  assert.deepEqual(r.body, { error: "CRM submission failed" });
-  assert.ok(logged(r.logs, 'BYM CRM submission failed visibility-report 400 {"ok":false,"error":"form_answer_rejected","fieldKey":"active_marketing"}'));
+  assert.deepEqual(r.body, { state:"unknown", error: "CRM confirmation unavailable" });
+  assert.ok(logged(r.logs, 'BYM CRM confirmation unavailable visibility-report 400'));
 
   r = await run({ env: CRM_ENV, crm: new TypeError("fetch failed") });
   assert.equal(r.status, 502);
-  assert.ok(logged(r.logs, "BYM CRM submission error visibility-report fetch failed"));
+  assert.ok(logged(r.logs, "BYM CRM confirmation unavailable visibility-report"));
 
   // A 200 that is not the CRM saying ok (say, a wrong CRM_URL) is no success.
   r = await run({ env: CRM_ENV, crm: { status: 200, body: "<html>Not the CRM</html>" } });
   assert.equal(r.status, 502);
   r = await run({ env: CRM_ENV, crm: { status: 200, body: { status: "received" } } });
   assert.equal(r.status, 502);
-  assert.ok(logged(r.logs, 'BYM CRM submission failed visibility-report 200 {"status":"received"}'));
+  assert.ok(logged(r.logs, 'BYM CRM confirmation unavailable visibility-report 200'));
 
   // CRM_URL unset: a 500 and nothing sent.
   r = await run({ env: {} });

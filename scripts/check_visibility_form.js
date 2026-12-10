@@ -61,6 +61,7 @@ assert.deepEqual(reportFrom(null), {});
 
 // ---- The endpoint passes the wait on, and nothing else ----------------------
 const CRM_HOST = "https://crm.example.test";
+const EVENT_ID = "8d5c6f1e-2b1a-4c3d-9e8f-0a1b2c3d4e5f";
 let reply;
 let calls = [];
 global.fetch = async (url, init) => {
@@ -82,15 +83,20 @@ async function post(body) {
 }
 
 (async () => {
-  reply = { ok: true, result: {}, report: "queued", retryAfterSeconds: null };
+  reply = { ok: true, result: {eventId:EVENT_ID}, report: "queued", retryAfterSeconds: null };
   let r = await post(BODY);
-  assert.deepEqual(r.res.body, { ok: true });
+  assert.deepEqual(r.res.body, { ok: true, eventId:EVENT_ID });
   assert.equal(JSON.parse(r.calls[0].init.body).placeId, PLACE_ID);
 
-  reply = { ok: true, result: {}, report: "rate_limited", retryAfterSeconds: 840 };
+  reply = { ok: true, result: {eventId:EVENT_ID}, report: "rate_limited", retryAfterSeconds: 840 };
   r = await post(BODY);
   assert.equal(r.res.statusCode, 200);
-  assert.deepEqual(r.res.body, { ok: true, report: "rate_limited", retryAfterSeconds: 840 });
+  assert.deepEqual(r.res.body, { ok: true, eventId:EVENT_ID, report: "rate_limited", retryAfterSeconds: 840 });
+
+  reply = {ok:true,result:{}};
+  r = await post(BODY);
+  assert.equal(r.res.statusCode,502);
+  assert.deepEqual(r.res.body,{state:"unknown",error:"CRM confirmation unavailable"});
 
   // No place at all: a typed name and town are refused, and nothing is sent.
   reply = { ok: true, result: {} };

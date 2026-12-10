@@ -20,6 +20,8 @@ jobs:
         run: python3 scripts/validate_site.py
       - name: Check lead form routing (BYM CRM)
         run: node scripts/check_crm_payload.js
+      - name: Check typed lead receipts and retry keys
+        run: node scripts/check-lead-receipts.mjs
       - name: Check signup and partner portal functions (BYM CRM)
         run: node scripts/check_signup_payload.js
       - name: Check agreement functions (BYM CRM)

@@ -237,13 +237,19 @@
       }, 12000);
 
       try {
+        var operations = await import('/assets/lead-operations.js');
+        var payload = formPayload(form);
+        var operation = await operations.prepare(endpoint, form.id, {fields:payload.fields,page_url:payload.page_url});
+        if (operation) payload.operationKey = operation.key;
+        var answer;
+        {
         var response = await fetch(endpoint, {
           method: "POST",
           headers: {
             "Accept": "application/json",
             "Content-Type": "application/json"
           },
-          body: JSON.stringify(withToken(formPayload(form), humanToken)),
+          body: JSON.stringify(withToken(payload, humanToken)),
           credentials: "omit",
           signal: controller.signal
         });
@@ -255,12 +261,16 @@
           throw serverError;
         }
 
-        var answer = null;
+        answer = null;
         try { answer = await response.json(); } catch (e) { answer = null; }
 
-        if (!answer || answer.ok !== true) {
+        }
+        if (!answer || Array.isArray(answer) || answer.ok !== true || typeof answer.eventId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(answer.eventId)) {
           throw new Error("Invalid registration acknowledgement");
         }
+
+        if (operation && answer.operationKey !== operation.key) throw new Error("Registration operation mismatch");
+        var newlyConfirmed = await operations.confirm(operation, answer.eventId);
 
         if (answer && answer.report === "rate_limited" && window.BYMRetry) {
           // The lead is filed. The report was asked for too recently, so wait.
@@ -272,11 +282,11 @@
         form.reset();
         if (form.resetPlace) form.resetPlace();
         showStatus(status, "success", form.dataset.successMessage, false);
-        pushEvent({ event: "generate_lead", form_id: form.id });
+        if (!operation || newlyConfirmed === true) pushEvent({ event: "generate_lead", form_id: form.id, event_id: answer.eventId });
       } catch (error) {
         var message = error.name === "AbortError"
-          ? "That took too long. Please try again, or email team@boostyourmaps.com."
-          : "We could not send that just now. Please try again, or email team@boostyourmaps.com.";
+          ? "We could not confirm this submission. It may have been received. Please email team@boostyourmaps.com before submitting again."
+          : "We could not confirm this submission. It may have been received. Please email team@boostyourmaps.com before submitting again.";
         // No token and the server said no: the check could not run in this browser.
         if (error.name === "ServerError" && error.status === 400 && !humanToken && form._turnstile) {
           message = BLOCKED_MESSAGE;
