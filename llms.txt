@@ -8,6 +8,9 @@ Key facts: no ranking guarantees (Google decides rankings); results typically be
 
 - [Home](https://www.boostyourmaps.com/): what we do, how it works, and frequently asked questions
 - [Services](https://www.boostyourmaps.com/services): profile optimization, review management, local citations, and performance tracking
+- [Google Business Profile management](https://www.boostyourmaps.com/google-business-profile-management): full profile rebuild, then 30 map listings, 6 posts and 4 photos each month, for $450 a month
+- [Local SEO services](https://www.boostyourmaps.com/local-seo-services): Google Maps local SEO for established local businesses, including what the monthly plan covers and what it leaves out
+- [Local citation building](https://www.boostyourmaps.com/local-citations): 30 new map and directory listings a month with the same name, address and phone as the Google Business Profile
 - [Pricing](https://www.boostyourmaps.com/pricing): current plans, deliverables, eligibility, and engagement terms
 - [Machine-readable pricing](https://www.boostyourmaps.com/pricing.txt): plain-text pricing and plan details
 - [About us](https://www.boostyourmaps.com/about-us): why we focus on local search and how we operate
