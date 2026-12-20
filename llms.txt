@@ -7,7 +7,7 @@ Key facts: no ranking guarantees (Google decides rankings); results typically be
 ## Pages
 
 - [Home](https://www.boostyourmaps.com/): what we do, how it works, and frequently asked questions
-- [Services](https://www.boostyourmaps.com/services): profile optimization, review management, local citations, and performance tracking
+- [Services](https://www.boostyourmaps.com/services): profile optimization, local citations, and performance tracking
 - [Pricing](https://www.boostyourmaps.com/pricing): current plans, deliverables, eligibility, and engagement terms
 - [Machine-readable pricing](https://www.boostyourmaps.com/pricing.txt): plain-text pricing and plan details
 - [About us](https://www.boostyourmaps.com/about-us): why we focus on local search and how we operate
