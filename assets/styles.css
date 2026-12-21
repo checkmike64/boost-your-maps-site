@@ -210,6 +210,8 @@ p{font-size:1.05rem;}
 .form-status a{font-weight:600;text-decoration:underline;text-decoration-color:var(--hairline);text-underline-offset:3px;}
 .form-status:focus{outline:2px solid var(--ink);outline-offset:3px;}
 .svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:44px;}
+/* /services only: three cards in one row on desktop; the 880px rule below stacks .svc-grid to one column. */
+@media(min-width:881px){.svc-grid--three{grid-template-columns:repeat(3,1fr);}}
 .svc{background:#fff;border:1px solid var(--hairline);border-radius:16px;padding:30px;}
 .svc h2{font-size:1.4rem;}
 .svc p{color:var(--muted);margin-top:8px;}

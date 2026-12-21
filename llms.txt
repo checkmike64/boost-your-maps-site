@@ -7,7 +7,10 @@ Key facts: no ranking guarantees (Google decides rankings); results typically be
 ## Pages
 
 - [Home](https://www.boostyourmaps.com/): what we do, how it works, and frequently asked questions
-- [Services](https://www.boostyourmaps.com/services): profile optimization, review management, local citations, and performance tracking
+- [Services](https://www.boostyourmaps.com/services): profile optimization, local citations, and performance tracking
+- [Google Business Profile management](https://www.boostyourmaps.com/google-business-profile-management): what the first 48 hours and each month of profile management include, who it fits, results, price and FAQ
+- [Local SEO services](https://www.boostyourmaps.com/local-seo-services): what our local SEO covers and leaves out, how local SEO differs from regular SEO, results, city pages, price and FAQ
+- [Local citation building](https://www.boostyourmaps.com/local-citations): what a local citation is, why matching name, address and phone matter, how many listings we add, and FAQ
 - [Pricing](https://www.boostyourmaps.com/pricing): current plans, deliverables, eligibility, and engagement terms
 - [Machine-readable pricing](https://www.boostyourmaps.com/pricing.txt): plain-text pricing and plan details
 - [About us](https://www.boostyourmaps.com/about-us): why we focus on local search and how we operate
