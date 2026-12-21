@@ -197,8 +197,52 @@ async function main() {
   assert.equal(r.statusCode, 502, "preview referer is allowed; Google errors become 502");
   assert.doesNotMatch(JSON.stringify(r.body), new RegExp(KEY));
 
-  // per-visitor cap
+  // Autocomplete finds nothing for a full name typed without a town: one Text Search follows.
+  const SYDNEY = "ChIJN1t_tDeuEmsRUsoyG83frY5";
+  const urls = [];
+  const emptyThenText = async (url, init) => {
+    urls.push({ url, body: JSON.parse(init.body), mask: init.headers["X-Goog-FieldMask"] });
+    if (url.endsWith(":autocomplete")) return { ok: true, status: 200, json: async () => ({}) };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        places: [
+          { id: SYDNEY, displayName: { text: "Omega Masonry" }, formattedAddress: "Dallas, TX, USA" },
+          { id: "no spaces allowed here", displayName: { text: "Bad" } },
+        ],
+      }),
+    };
+  };
+  r = await run({ body: { q: "Omega Masonry" }, headers: { ...SITE, "x-forwarded-for": "203.0.113.21" }, env: KEY, fetchImpl: emptyThenText });
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(r.body, { places: [{ placeId: SYDNEY, name: "Omega Masonry", address: "Dallas, TX, USA" }] });
+  assert.deepEqual(urls.map((u) => u.url), [
+    "https://places.googleapis.com/v1/places:autocomplete",
+    "https://places.googleapis.com/v1/places:searchText",
+  ]);
+  assert.deepEqual(urls[1].body, { textQuery: "Omega Masonry", pageSize: 5 });
+  assert.equal(urls[1].mask, "places.id,places.displayName,places.formattedAddress");
+
+  // Autocomplete found something: no Text Search.
+  urls.length = 0;
+  r = await run({ body: { q: "joes plumbing" }, headers: { ...SITE, "x-forwarded-for": "203.0.113.22" }, env: KEY, fetchImpl: async (url, init) => { urls.push({ url }); return google(url, init); } });
+  assert.equal(urls.length, 1);
+
+  // Text Search failing still answers with an empty list, never an error the page can't use.
+  r = await run({
+    body: { q: "Omega Masonry" },
+    headers: { ...SITE, "x-forwarded-for": "203.0.113.23" },
+    env: KEY,
+    fetchImpl: async (url) => (url.endsWith(":autocomplete")
+      ? { ok: true, status: 200, json: async () => ({ suggestions: [] }) }
+      : { ok: false, status: 403, json: async () => ({}) }),
+  });
+  assert.deepEqual([r.statusCode, r.body], [200, { places: [] }]);
+
+  // per-visitor cap: high enough for typing a long business name letter by letter
   const { counters, LIMITS } = places._test;
+  assert.ok(LIMITS.perVisitorPerMinute >= 30, "typing one name can take 15 searches");
   counters.visitors.clear();
   counters.total = 0;
   const visitor = { origin: "https://boostyourmaps.com", "x-forwarded-for": "198.51.100.4" };
@@ -208,7 +252,8 @@ async function main() {
   }
   r = await run({ body: { q: "joes plumbing" }, headers: visitor, env: KEY, fetchImpl: google });
   assert.equal(r.statusCode, 429);
-  assert.equal(r.headers["retry-after"], "60");
+  const after = Number(r.headers["retry-after"]);
+  assert.ok(after >= 1 && after <= 60, "Retry-After is the time left in the visitor's minute");
 
   console.log("Review link tool: parsing, text message, QR code and the places route check out.");
 }
