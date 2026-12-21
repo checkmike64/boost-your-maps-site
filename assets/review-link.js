@@ -144,6 +144,11 @@
       .then(function (d) { if (d && d.enabled) box.hidden = false; })
       .catch(function () {});
 
+    // Enter in the search box runs the search, like the button.
+    $("rl-search-q").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); $("rl-search-go").click(); }
+    });
+
     $("rl-search-go").addEventListener("click", function () {
       var q = $("rl-search-q").value.trim();
       var list = $("rl-search-results");
