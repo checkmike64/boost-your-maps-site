@@ -184,7 +184,7 @@ async function main() {
   assert.deepEqual(r.body, { places: [{ placeId: ID, name: "Joe's Plumbing", address: "Tampa, FL, USA" }] });
   assert.equal(sent.url, "https://places.googleapis.com/v1/places:autocomplete");
   assert.equal(sent.init.headers["X-Goog-Api-Key"], KEY);
-  assert.deepEqual(JSON.parse(sent.init.body), { input: "joes plumbing tampa" });
+  assert.deepEqual(JSON.parse(sent.init.body), { input: "joes plumbing tampa", includePureServiceAreaBusinesses: true });
   assert.equal(r.headers["cache-control"], "no-store");
   assert.doesNotMatch(JSON.stringify(r.body), new RegExp(KEY), "the key never goes back to the browser");
 
@@ -221,7 +221,7 @@ async function main() {
     "https://places.googleapis.com/v1/places:autocomplete",
     "https://places.googleapis.com/v1/places:searchText",
   ]);
-  assert.deepEqual(urls[1].body, { textQuery: "Omega Masonry", pageSize: 5 });
+  assert.deepEqual(urls[1].body, { textQuery: "Omega Masonry", pageSize: 5, includePureServiceAreaBusinesses: true });
   assert.equal(urls[1].mask, "places.id,places.displayName,places.formattedAddress");
 
   // Autocomplete found something: no Text Search.
