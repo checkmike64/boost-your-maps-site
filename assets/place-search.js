@@ -58,8 +58,11 @@
     // The town field is filled from the address only when it is still empty.
     var location = form.elements.location;
     if (location && !location.value && place.address) {
-      var parts = place.address.split(",").map(function (p) { return p.trim(); });
-      location.value = parts.length > 1 ? parts.slice(-2).join(", ") : parts[0];
+      // "12 Main St, Saint Paul, TX, USA" -> "Saint Paul, TX". With no town in the address
+      // (a service-area business can show only "TX, USA"), the visitor types it.
+      var parts = place.address.split(",").map(function (p) { return p.trim(); }).filter(Boolean);
+      if (/^(USA|United States|Canada|UK|United Kingdom|Australia|New Zealand|Ireland)$/i.test(parts[parts.length - 1] || "")) parts.pop();
+      if (parts.length >= 2) location.value = parts.slice(-2).join(", ");
     }
   }
 
