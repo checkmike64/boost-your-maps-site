@@ -4,7 +4,11 @@
    result fills two hidden fields, place_id and place_label, which assets/forms.js
    sends with the lead. The pick is required: the free report scans one place
    on Google Maps, so assets/forms.js stops a submit without a place_id and
-   api/_lead.js refuses one too. A typed name is never enough. */
+   api/_lead.js refuses one too. A typed name is never enough.
+   Password managers get in the way here: they take focus from the field, and
+   some fill it without an "input" event. So the list closes only when the
+   visitor moves on, comes back when the field is used again, and the value is
+   watched as well as the events. */
 (function () {
   "use strict";
 
@@ -21,6 +25,11 @@
   var seq = 0;
   var places = [];
   var active = -1;
+  var seen = input.value.trim(); // the last value handled
+  var watch = null;
+  var cache = {}; // answers by query, so coming back to the field costs no search
+  var NO_MATCH = "No match yet. Try adding your town after the name.";
+  var NO_ANSWER = "The business search is not answering right now. Wait a minute, then click this field again.";
 
   function say(text) { note.textContent = text; note.hidden = !text; }
 
@@ -40,6 +49,9 @@
 
   function choose(place) {
     input.value = place.name;
+    seen = input.value.trim();
+    window.clearTimeout(timer);
+    seq += 1;
     idField.value = place.placeId;
     labelField.value = place.address ? place.name + ", " + place.address : place.name;
     close();
@@ -88,6 +100,20 @@
     active = -1;
   }
 
+  // Has the visitor gone to another part of the page? A password manager's
+  // popup (a frame or a custom element) or the bare body does not count.
+  function movedOn() {
+    var el = document.activeElement;
+    if (!el || el === input || el === document.body) return false;
+    return el.tagName !== "IFRAME" && el.tagName.indexOf("-") === -1 && !el.shadowRoot;
+  }
+
+  function answer(found) {
+    if (movedOn()) return; // the list opens when they come back to the field
+    show(found);
+    say(found.length ? "" : NO_MATCH);
+  }
+
   async function search(q, mine) {
     try {
       var response = await fetch("/api/places", {
@@ -97,24 +123,47 @@
         credentials: "omit"
       });
       var data = await response.json().catch(function () { return null; });
+      var ok = response.ok && data && Array.isArray(data.places);
+      if (ok) cache["q:" + q] = data.places;
       if (mine !== seq) return;
-      if (!response.ok || !data || !Array.isArray(data.places)) return close();
-      show(data.places);
+      if (!ok) { close(); say(NO_ANSWER); return; }
+      answer(data.places);
     } catch (e) {
-      if (mine === seq) close(); // search is down: the form works without it
+      if (mine === seq) { close(); say(NO_ANSWER); }
     }
   }
 
-  input.addEventListener("input", function () {
-    clearPick();
-    say("");
+  function lookUp(q, wait) {
     window.clearTimeout(timer);
-    var q = input.value.trim();
     seq += 1;
     if (q.length < 3) return close();
+    if (cache["q:" + q]) return answer(cache["q:" + q]);
     var mine = seq;
-    timer = window.setTimeout(function () { search(q, mine); }, 350);
+    timer = window.setTimeout(function () { search(q, mine); }, wait);
+  }
+
+  // Safe to call at any time: does nothing until the value really changes.
+  function check() {
+    var q = input.value.trim();
+    if (q === seen) return;
+    seen = q;
+    clearPick();
+    say("");
+    lookUp(q, 350);
+  }
+
+  function reopen() {
+    check();
+    if (!idField.value && list.hidden && seen.length >= 3) lookUp(seen, 350);
+  }
+
+  ["input", "change", "keyup"].forEach(function (type) { input.addEventListener(type, check); });
+  input.addEventListener("focus", function () {
+    window.clearInterval(watch);
+    watch = window.setInterval(check, 400);
+    reopen();
   });
+  input.addEventListener("click", reopen);
 
   input.addEventListener("keydown", function (ev) {
     if (list.hidden) return;
@@ -124,10 +173,16 @@
     else if (ev.key === "Escape") { close(); }
   });
 
-  input.addEventListener("blur", function () { window.setTimeout(close, 120); });
+  input.addEventListener("blur", function () {
+    window.clearInterval(watch);
+    window.setTimeout(function () { if (movedOn()) close(); }, 120);
+  });
+  document.addEventListener("pointerdown", function (ev) {
+    if (!input.parentNode.contains(ev.target)) close();
+  });
 
   // assets/forms.js calls this after a sent form is reset.
-  form.resetPlace = function () { clearPick(); say(""); close(); };
+  form.resetPlace = function () { seen = input.value.trim(); clearPick(); say(""); close(); };
 
   // Turn the search on only when the server says it is set up.
   fetch("/api/places", { headers: { "Accept": "application/json" }, credentials: "omit" })
