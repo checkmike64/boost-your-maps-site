@@ -54,6 +54,8 @@ only the ones its form defines.
   `POST /api/forms/visibility-report` takes beside `answers` (the CRM never stores the label). The
   Place ID is optional: with no JavaScript, search off or down, the typed business name and town go
   through as before.
+  Password managers (LastPass and others) steal focus from this field and can fill it silently, so it
+  carries their "ignore" attributes and the script does not close the list when a popup takes focus.
 - **Asked too recently.** When the CRM files the lead but answers `report: "rate_limited"` with
   `retryAfterSeconds`, `api/_lead.js` passes both on and `assets/forms.js` shows "You asked for this
   report a few minutes ago. You can ask again in N minutes." and disables only the submit button until

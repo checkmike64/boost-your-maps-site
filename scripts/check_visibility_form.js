@@ -148,6 +148,12 @@ async function post(body) {
   // Works with no search script: the typed fields are plain inputs.
   assert.match(page, /id="business_name" name="business_name" type="text"/);
   assert.match(page, /<input type="hidden" name="place_id" value="">/);
+  // Password managers are told to leave the search box and the honeypot alone.
+  for (const id of ["business_name", "hp_field_2026"]) {
+    const tag = page.match(new RegExp(`<input id="${id}"[^>]*>`))[0];
+    for (const attr of ['data-lpignore="true"', "data-1p-ignore", "data-bwignore", 'data-form-type="other"']) assert.ok(tag.includes(attr), `${id} needs ${attr}`);
+  }
+  assert.match(page, /<input id="business_name"[^>]*autocomplete="off"/);
 
   // ---- The bot check (Turnstile): on when the secret is set ------------------
   assert.equal(humanCheckOn({}), false);
