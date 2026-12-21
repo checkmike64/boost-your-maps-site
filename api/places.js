@@ -6,7 +6,9 @@
 // It calls Google Places API (New) Autocomplete server side, so the key never reaches the
 // browser. When Autocomplete finds nothing (it often misses a full business name typed
 // without a town, or a half-typed word), it asks Text Search once, which finds the business
-// the way a Maps search does. Guards: same-site Origin only, short queries only, and a per-visitor and
+// the way a Maps search does. Both ask for service-area businesses too (contractors that hide
+// their street address): Google leaves those out unless includePureServiceAreaBusinesses is set.
+// Guards: same-site Origin only, short queries only, and a per-visitor and
 // per-instance request cap. The caps live in memory, so they reset when Vercel starts a new
 // instance: set a daily quota on the key in Google Cloud as the hard limit.
 
@@ -169,13 +171,13 @@ async function handler(req, res) {
     return res.status(429).json({ error: "Too many searches. Try again in a minute." });
   }
 
-  const suggested = await askGoogle(AUTOCOMPLETE_URL, FIELD_MASK, { input: q }, key);
+  const suggested = await askGoogle(AUTOCOMPLETE_URL, FIELD_MASK, { input: q, includePureServiceAreaBusinesses: true }, key);
   if (suggested === null) return res.status(502).json({ error: "Search failed" });
   const found = toPlaces(suggested);
   if (found.length || !takeSlot(visitor)) return res.status(200).json({ places: found });
 
   // Nothing from Autocomplete: one Text Search, the same search Google Maps runs.
-  const searched = await askGoogle(TEXT_SEARCH_URL, TEXT_FIELD_MASK, { textQuery: q, pageSize: 5 }, key);
+  const searched = await askGoogle(TEXT_SEARCH_URL, TEXT_FIELD_MASK, { textQuery: q, pageSize: 5, includePureServiceAreaBusinesses: true }, key);
   return res.status(200).json({ places: searched === null ? [] : fromTextSearch(searched) });
 }
 
